@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Audit de loyer — Bail Poste Tunisienne</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="./styles.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Audit de loyer</h1>
+    <p>Augmentation annuelle de 5 % à partir de la 2ᵉ année. Paiement effectif: 500 DT/mois.</p>
+  </header>
+
+  <section class="panel">
+    <div class="grid">
+      <label class="field">
+        <span>Mois de début</span>
+        <input id="startMonth" type="month" value="2000-01">
+      </label>
+      <label class="field">
+        <span>Loyer mensuel de base (DT)</span>
+        <input id="baseRent" type="number" step="0.001" value="500">
+      </label>
+      <label class="field">
+        <span>Augmentation annuelle (%)</span>
+        <input id="annualPct" type="number" step="0.01" value="5">
+      </label>
+      <label class="field">
+        <span>Loyer effectivement payé (DT/mois)</span>
+        <input id="paidMonthly" type="number" step="0.001" value="500">
+      </label>
+      <label class="field">
+        <span>Jusqu’au mois</span>
+        <input id="throughMonth" type="month">
+      </label>
+      <div class="actions">
+        <button id="recalc">Recalculer</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="k">Arriérés récupérables (36 derniers mois)</div>
+      <div id="arrearsRecoverable" class="v">—</div>
+      <div id="arrearsRecoverableNote" class="n">—</div>
+    </div>
+    <div class="stat">
+      <div class="k">Loyer dû ce mois-ci (contrat)</div>
+      <div id="currentRent" class="v">—</div>
+      <div id="currentRentNote" class="n">—</div>
+    </div>
+    <div class="stat">
+      <div class="k">Écart du mois en cours</div>
+      <div id="currentGap" class="v">—</div>
+      <div id="currentGapNote" class="n">—</div>
+    </div>
+    <div class="stat">
+      <div class="k">À réclamer maintenant</div>
+      <div id="claimNow" class="v">—</div>
+      <div id="claimNowNote" class="n">—</div>
+    </div>
+    <div class="stat">
+      <div class="k">Montant total que nous leur devons</div>
+      <div id="arrearsTotal" class="v">—</div>
+      <div id="arrearsTotalNote" class="n">—</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="legend-note">Zone surlignée = 36 derniers mois légalement récupérables</div>
+    <canvas id="rentChart"></canvas>
+  </section>
+
+  <section class="panel">
+    <button id="toggleLegal" class="legal-btn">Afficher la base légale</button>
+    <div id="legal" class="legal hidden">
+      <h2>Base légale (résumé clair)</h2>
+
+      <div class="legal-block">
+        <h3>1) Prescription des arriérés (3 ans)</h3>
+        <ul>
+          <li>On peut réclamer uniquement les <b>36 derniers mois</b> d’arriérés; plus ancien = prescrit.</li>
+          <li>La règle spéciale des baux d’habitation/profession prime la règle générale.</li>
+        </ul>
+        <button class="detail-btn" data-target="#details-prescription">Afficher plus de détails</button>
+        <div id="details-prescription" class="details hidden">
+          <div class="law-quote">
+            <div class="law-title">Texte général (COC, périodiques)</div>
+            <blockquote>« loyers […] se prescrivent […] par cinq années à partir de l’échéance de chaque terme »</blockquote>
+          </div>
+          <p>Règle générale pour les créances périodiques. Pour les loyers d’habitation/profession, un texte spécial réduit la fenêtre.</p>
+
+          <div class="law-quote">
+            <div class="law-title">Texte spécial baux d’habitation/profession</div>
+            <blockquote>« Les actions […] se prescrivent par <b>trois ans</b> […] Aucune amende civile au-delà de trois ans. »</blockquote>
+          </div>
+          <p>En pratique, seules les différences de loyer des <b>36 derniers mois</b> sont légalement récupérables.</p>
+        </div>
+      </div>
+
+      <div class="legal-block">
+        <h3>2) Remise à niveau du loyer actuel</h3>
+        <ul>
+          <li>Si le contrat prévoyait <b>+5 %/an</b> non appliqués, le loyer du mois courant doit être corrigé au bon montant.</li>
+          <li>Pour les baux commerciaux : <b>révision triennale</b> possible vers la <b>valeur locative équitable</b>.</li>
+        </ul>
+        <button class="detail-btn" data-target="#details-revision">Afficher plus de détails</button>
+        <div id="details-revision" class="details hidden">
+          <div class="law-quote">
+            <div class="law-title">Baux commerciaux — principe</div>
+            <blockquote>« le montant du loyer […] doit correspondre à la <b>valeur locative équitable</b> »</blockquote>
+          </div>
+          <p>Le juge peut fixer un loyer conforme à la valeur du marché quand les conditions économiques ont sensiblement évolué. La demande de révision est classiquement recevable <b>tous les 3 ans</b>.</p>
+
+          <div class="law-quote">
+            <div class="law-title">Habitation / Profession / Administration</div>
+            <blockquote>« Locaux d’administration publique ou de profession […] <b>majorés annuellement</b> »</blockquote>
+          </div>
+          <p>Historiquement, certains locaux d’administration/profession admettaient une majoration légale annuelle. Dans votre cas, le contrat fixe <b>+5 %</b>; on applique cette clause pour recalculer le loyer courant.</p>
+        </div>
+      </div>
+
+      <div class="legal-block">
+        <h3>3) Démarche pratique</h3>
+        <ul>
+          <li>Établir un état mensuel des <b>écarts</b> (36 derniers mois) + total à jour.</li>
+          <li>Notifier la <b>mise à niveau</b> du loyer actuel et la <b>demande de régularisation</b> (par LRAR / huissier).</li>
+          <li>À défaut d’accord : engager la <b>révision</b> (si bail commercial) ou la voie judiciaire.</li>
+        </ul>
+        <button class="detail-btn" data-target="#details-demarche">Afficher plus de détails</button>
+        <div id="details-demarche" class="details hidden">
+          <p><b>Contenu de la mise en demeure</b> : rappel du bail, clause d’augmentation, tableau des écarts (36 mois), nouveau loyer mensuel calculé, délai de paiement, coordonnées.</p>
+          <p><b>Effet temporel</b> : la révision (si commerciale) produit effet à compter de la <b>date de demande</b> notifiée, sauf accord contraire.</p>
+          <p class="note">Ce résumé simplifie le droit applicable. Valider la stratégie et la qualification exacte du bail avec votre avocat.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <footer>
+    <p>Calculs mensuels avec augmentation annuelle au mois anniversaire du bail. Les arriérés récupérables sont bornés aux 36 derniers mois jusqu’au mois dernier.</p>
+  </footer>
+</div>
+<script src="./app.js"></script>
+</body>
+</html>
